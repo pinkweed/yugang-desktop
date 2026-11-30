@@ -1,0 +1,82 @@
+#!/bin/bash
+exec </dev/null >>/tmp/fish-tank-t716-launcher.log 2>&1
+set -euo pipefail
+export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"
+APP_DIR="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
+RELEASE_DIR="$(dirname -- "$APP_DIR")"
+printf 'launcher shell=/bin/bash BASH_VERSION=%s ZSH_VERSION=%s zsh_rc_sourced=no app=%s implementation=in-bundle action=stop\n' "${BASH_VERSION-}" "${ZSH_VERSION-}" "$APP_DIR"
+unset BASH_ENV ENV
+# Embedded implementation, synchronized with the optional shell helper.
+exec </dev/null >>/tmp/fish-tank-t716-command.log 2>&1
+set -euo pipefail
+export LC_ALL="${LC_ALL:-en_US.UTF-8}" LANG="${LANG:-en_US.UTF-8}"
+trace() { printf '[stop pid=%s] %s\n' "$$" "$*"; }
+trap 'rc=$?; trace "exit=$rc"' EXIT
+trace 'cd'
+cd "$RELEASE_DIR"
+ROOT="$(pwd)"
+trace "cwd=$ROOT"
+
+find_node() {
+  if command -v node >/dev/null 2>&1; then
+    command -v node
+    return 0
+  fi
+  local p
+  for p in /opt/homebrew/bin/node /usr/local/bin/node; do
+    if [ -x "$p" ]; then
+      printf '%s\n' "$p"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [ ! -f "$ROOT/data/runtime.json" ]; then
+  echo "没有发现正在运行的鱼缸（找不到 data/runtime.json）。"
+  exit 0
+fi
+
+if ! NODE="$(find_node)"; then
+  echo "未找到 Node.js，无法核对进程。请先安装 Node.js，或手动确认后关闭。"
+  exit 1
+fi
+
+trace "node=$NODE; read-runtime"
+RUNTIME_INFO="$("$NODE" -e 'const fs=require("fs"); const j=JSON.parse(fs.readFileSync("data/runtime.json","utf8")); if(!Number.isInteger(j.pid)||j.pid<2||!Number.isInteger(j.port)||j.port<1||j.port>65535||[53861,43123,43124].includes(j.port)) process.exit(2); process.stdout.write(String(j.pid)+" "+String(j.port));')"
+PID="$(printf '%s\n' "$RUNTIME_INFO" | awk '{print $1}')"
+PORT="$(printf '%s\n' "$RUNTIME_INFO" | awk '{print $2}')"
+
+trace "verify pid=$PID port=$PORT"
+INFO="$(LC_ALL=en_US.UTF-8 lsof -nP -p "$PID" -a -d cwd -Fpn 2>/dev/null || true)"
+if ! kill -0 "$PID" 2>/dev/null; then
+  echo "记录中的进程已不在运行（PID $PID）。无需再停止。"
+  exit 0
+fi
+LISTENER="$(LC_ALL=en_US.UTF-8 lsof -nP -a -p "$PID" -iTCP:"$PORT" -sTCP:LISTEN -Fpn 2>/dev/null || true)"
+if ! printf '%s\n' "$INFO" | grep -Fx "p$PID" >/dev/null || ! printf '%s\n' "$INFO" | grep -Fx "n$ROOT" >/dev/null || ! printf '%s\n' "$LISTENER" | grep -Fx "p$PID" >/dev/null || ! printf '%s\n' "$LISTENER" | grep -Fx "n127.0.0.1:$PORT" >/dev/null; then
+  echo "没有停止：PID $PID 的工作目录或回环监听地址与本文件夹记录不符。"
+  exit 1
+fi
+
+trace "SIGTERM pid=$PID"
+kill -TERM "$PID"
+gone=0
+i=0
+while [ "$i" -lt 50 ]; do
+  if ! kill -0 "$PID" 2>/dev/null && ! LC_ALL=en_US.UTF-8 lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+    gone=1
+    break
+  fi
+  i=$((i+1))
+  sleep 0.1
+done
+
+if [ "$gone" -ne 1 ]; then
+  echo "已发送停止信号，但进程仍存在或端口仍有监听（PID $PID，端口 $PORT）。请稍后重试。"
+  exit 1
+fi
+
+echo "鱼缸已停止（原端口 $PORT，PID $PID）。"
+trace "stopped pid=$PID port=$PORT"
+exit 0

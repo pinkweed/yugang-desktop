@@ -1,0 +1,14 @@
+{
+  "name": "fish-tank-release-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "dependencies": {
+    "jsdom": "31.0.1",
+    "@mozilla/readability": "0.6.0",
+    "dompurify": "3.4.18"
+  }
+}
