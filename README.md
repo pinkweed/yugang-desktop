@@ -43,3 +43,51 @@
 ## 权利
 
 欢迎免费下载和使用；源码只供查阅，未经允许不得复制、修改后再分发。保留所有权利。全文见 [COPYRIGHT](COPYRIGHT)。
+
+---
+
+# Yugang
+
+Have you casually recorded too many inspirations, only to end up not using them, or finding it hard to spur yourself to use them again?
+Let us turn scattered inspirations into cards, and, like keeping little fish, let them live in a tank on your Mac.
+
+Web pages, images, audio, or a sentence you do not want to forget — put them in the tank, and they become cards that swim on their own. Click to view or listen. The title, main image, body, and source are clear at a glance. When collecting a web page, only the core content is kept; the redundant rest of the site is not brought into the tank.
+
+- Full control: Supports keeping several tanks at the same time, changing card colors, pausing swimming, or zooming out to look down over the whole pond.
+- Natural metabolism: A card that has not been opened for 21 days sinks to the bottom of the tank. After 30 days it is automatically pulled out, and you can put it back whenever needed.
+- Fully local: The whole tank lives only on your computer. Data is never uploaded to any server.
+
+Free to download and use. Currently only Apple Silicon Macs are supported.
+
+## Requirements
+
+- An Apple Silicon Mac.
+- Install Node.js yourself. In Terminal, `node -v` should print a version. If you installed it with Homebrew, `/opt/homebrew/bin/node` also works. If you do not have it yet, install it from <https://nodejs.org/>.
+
+## Install and run
+
+Download `Yugang-v1.0-en.zip` from [Releases](https://github.com/pinkweed/yugang-desktop/releases/tag/v1.0), and unzip it to get the `Yugang-v1.0-en` folder. The archive already includes `node_modules`, so it can run after unzipping. The Chinese package on the same Release is `鱼缸-v1.0.zip`.
+
+Keep `lib/`, `node_modules/`, and `package.json` in this folder, and use them together.
+
+1. Double-click `Start Yugang.app`. On success, the browser opens <http://127.0.0.1:53880/>.
+2. The app is not signed. If macOS says it cannot be opened the first time: hold the Control key and click `Start Yugang.app`, choose Open, then click Open Anyway.
+3. To stop it, double-click `Stop Yugang.app`.
+
+If you run it from a source checkout of this repository, run `npm install` in the directory that contains `package.json`, so `node_modules` appears beside `lib/` and `package.json`, then double-click `启动鱼缸.app`.
+
+For operating details, see `User Guide.md` in the unzipped English folder.
+
+## Directory
+
+| Path | Contents |
+| --- | --- |
+| `启动鱼缸.app`, `停止鱼缸.app` | Start and stop the service in this folder |
+| `server.mjs`, `lib/` | Local service |
+| `dist/` | Page and assets |
+| `package.json` | Dependency declaration |
+| `data/` | Your data. Created after the first launch. Not stored in the repository |
+
+## Rights
+
+Free to download and use. The source is for reading only. Do not copy it, modify it, and then redistribute it without permission. All rights reserved. Full text: [COPYRIGHT](COPYRIGHT).
